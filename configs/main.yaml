@@ -1,0 +1,44 @@
+# DrumRYDE main grid (Table I of the paper: 29 type-level combinations and the composite condition).
+# Set the dataset roots and pool roots, and leave the rest unchanged: seed, pools, and grid define the benchmark.
+# Dataset and condition names are part of the random seed of each item, so do not rename them.
+
+seed: 0                       # realized values are fixed by (seed, dataset, track, condition, level) and do not depend on the model
+
+# ---------------- source datasets ----------------
+# conds: "all" = every grid condition (dar is skipped for tracks without stems), or a list of condition names
+datasets:
+  enst:      {root: /path/to/ENST-drums-public, conds: all}                       # drummer 3, 21 tracks
+  mdb:       {root: /path/to/MDB Drums, acc_dir: /path/to/mdb_accompaniment, conds: all}   # 7 tracks. acc_dir: scripts/mdb_accompaniment.py
+  star_test: {root: /path/to/STAR_Drums/data, conds: all}                         # 23 tracks of the test split
+  audioset:  {root: /path/to/audioset_eval, conds: all}                           # 95 annotated test clips, <root>/wav/<clip_id>.wav. No stems, so dar is skipped
+  mmip_cam1: {root: /path/to/mmip_cam1, conds: all}                               # 14 takes, camera 1 audio (scripts/prepare_mmip.py). No stems, so dar is skipped
+
+# ---------------- evaluation materials (disjoint from training augmentation materials) ----------------
+# list: paths relative to root, one per line. Checksums of all files: lists/checksums.sha256
+pools:
+  musan:  {list: lists/musan_eval.txt,  root: /path/to/musan}            # MUSAN noise, evaluation split
+  speech: {list: lists/speech_eval.txt, root: /path/to/musan}            # MUSAN speech, evaluation split
+  rir:    {list: lists/rir_openair.txt, root: /path/to/openair_w44}      # "file<TAB>RT60 (s)", line order = level 0, 1, 2. scripts/prepare_openair.py
+  device_ir: {list: lists/device_ir.txt, root: /path/to/adt_phone_responses}   # Audio Degradation Toolbox PhoneResponses (CC BY-SA 3.0)
+
+# ---------------- degradation grid ----------------
+grid:
+  clean:   {kind: clean, family: clean}
+  white:   {kind: white,  family: additive, levels: [24, 12, 6]}                 # SNR dB
+  pink:    {kind: pink,   family: additive, levels: [24, 12, 6]}
+  musan:   {kind: pool,   family: additive, levels: [24, 12, 6], pool: musan}    # environmental sound
+  babblek: {kind: babble, family: additive, levels: [24, 12, 6], pool: speech,   # interfering speech
+            talkers: [3, 4, 5, 6, 7], talker_snrs: [20, 17, 15, 13]}             # Kaldi egs/sre16/v2 babble settings
+  rir:     {kind: rir,    family: reverb,   levels: [0, 1, 2]}                   # index into pools.rir
+  clip:    {kind: clip,   family: nonlinear, levels: [1.0, 3.0, 10.0]}           # clipped samples %
+  drc:     {kind: drc,    family: nonlinear, levels: [phone, strong],            # Audio Degradation Toolbox presets
+            presets: {phone:  {slope: 0.5, threshold_db: -35.0, forgetting_s: 0.2},
+                      strong: {slope: 0.9, threshold_db: -40.0, forgetting_s: 0.1}}}
+  mp3:     {kind: mp3,    family: codec,    levels: [128, 64, 32]}               # kb/s
+  lp:      {kind: lowpass,  family: band,   levels: [16000, 8000]}               # round-trip sampling rate, cutoff = fs / 2
+  hp:      {kind: highpass, family: band,   levels: [200]}                       # stop edge Hz, pass edge = 2x
+  devir:   {kind: device_ir, family: chain, levels: [0], helper: true}          # helper: used only inside the smartphone chain, not rendered alone
+  chain:   {kind: chain,  family: chain,    levels: [smartphone],                # Audio Degradation Toolbox "Smartphone Recording"
+            presets: {smartphone: [[devir, 0], [drc, phone], [clip, 1.0], [pink, 35]]}}   # (smartPhoneRecording.m), peak-normalized
+  dar:     {kind: dar,    family: context,  levels: [6, 0, -6]}                  # drum-to-accompaniment ratio dB.
+                                                                                 # Stems are fitted to the mix length (accompaniment continues after the drum stem ends)

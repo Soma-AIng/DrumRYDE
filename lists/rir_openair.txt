@@ -1,0 +1,3 @@
+genesis6_snare_w44.wav	0.199
+jack_lyons_lp1_w44.wav	1.787
+terrys_warehouse_w44.wav	10.465

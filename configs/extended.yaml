@@ -1,0 +1,21 @@
+# DrumRYDE extended grid (wider severity ranges: Fig. 1 and the evaluation beyond the training ranges). Same seed,
+# materials, and degradation definitions as main.yaml; only the levels below differ. Levels shared with main.yaml render
+# to identical audio (the seed depends on dataset, track, condition, and level only). Render into a separate --out directory.
+#   python -m drumryde.generate --config configs/extended.yaml --out <dir>
+extends: main.yaml
+
+grid_override:
+  white:   {levels: [36, 30, 24, 18, 12, 6, 0, -6, -12, -18, -24, -30]}         # SNR dB
+  pink:    {levels: [36, 30, 24, 18, 12, 6, 0, -6, -12, -18, -24, -30]}
+  musan:   {levels: [24, 18, 12, 6, 0, -6, -12, -18, -24, -30]}
+  babblek: {levels: [24, 18, 12, 6, 0, -6, -12, -18, -24, -30]}
+  clip:    {levels: [1.0, 3.0, 10.0, 20.0, 30.0, 50.0, 70.0, 90.0]}               # clipped samples %
+  drc:     {levels: [phone, strong, limit],
+            presets: {phone:  {slope: 0.5, threshold_db: -35.0, forgetting_s: 0.2},
+                      strong: {slope: 0.9, threshold_db: -40.0, forgetting_s: 0.1},
+                      limit:  {slope: 1.0, threshold_db: -40.0, forgetting_s: 0.1}}}   # infinity:1 above -40 dB
+  mp3:     {levels: [128, 64, 48, 40, 32, 24, 16, 8],                             # kb/s
+            encode_sr: {24: 22050, 16: 22050, 8: 11025}}                          # LAME needs >= 32 kb/s at 44.1 kHz
+  lp:      {levels: [32000, 24000, 16000, 8000, 4000, 2000, 1000]}               # round-trip rate; cutoff 16 k ... 500 Hz
+  hp:      {levels: [50, 100, 200, 400, 800, 1600, 3200]}                         # stop edge Hz, pass edge = 2x
+  dar:     {levels: [only, 6, 0, -6, -12, -18, -24, -30]}

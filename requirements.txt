@@ -1,0 +1,9 @@
+numpy
+scipy
+soundfile
+soxr
+librosa
+resampy
+mir_eval
+mido
+PyYAML
